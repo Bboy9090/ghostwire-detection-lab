@@ -17,7 +17,7 @@ class TestSigmaEngine(unittest.TestCase):
     def test_load_all_repo_sigma_rules_without_errors(self):
         rules, errors = load_sigma_rules_from_dir(SIGMA_DIR)
         self.assertEqual(errors, [], f"Sigma parse errors: {errors}")
-        self.assertEqual(len(rules), 12)
+        self.assertEqual(len(rules), 13)
         for r in rules:
             self.assertTrue(r.rule_id)
             self.assertTrue(r.title)

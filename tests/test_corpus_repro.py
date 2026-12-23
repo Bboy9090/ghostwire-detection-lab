@@ -19,7 +19,7 @@ def build_corpus():
     for i in range(50):  # positives: untrusted /tmp binaries
         corpus.append(({"type": "telemetry", "action": "process_exec", "phase": "pre",
                         "details": {"binary_path": f"/tmp/dropper_{i}"}}, True))
-    for i in range(50):  # labeled positive, but no rule covers it today (known gap)
+    for i in range(50):  # positives: sensitive /etc/shadow reads
         corpus.append(({"type": "telemetry", "action": "file_read", "phase": "pre",
                         "details": {"path": f"/etc/shadow_{i}"}}, True))
     for i in range(200):  # negatives: benign tools
@@ -31,15 +31,15 @@ def build_corpus():
 class TestCorpusRepro(unittest.TestCase):
     def setUp(self):
         rules, errors = load_sigma_rules_from_dir(SIGMA_DIR)
-        self.assertEqual(len(rules), 12)
+        self.assertEqual(len(rules), 13)
         self.assertFalse(errors)
         self.engine = SigmaEngine(rules)
 
     def test_readme_corpus_counts_reproduce(self):
         m = evaluate_corpus(self.engine, build_corpus())
-        self.assertEqual((m["total_events"], m["tp"], m["fp"], m["fn"], m["tn"]), (300, 50, 0, 50, 200))
+        self.assertEqual((m["total_events"], m["tp"], m["fp"], m["fn"], m["tn"]), (300, 100, 0, 0, 200))
         self.assertEqual(m["precision"], 1.0)
-        self.assertEqual(m["recall"], 0.5)
+        self.assertEqual(m["recall"], 1.0)
 
     def test_negative_benign_exec_never_fires(self):
         for ev, _ in build_corpus()[100:]:
@@ -49,10 +49,10 @@ class TestCorpusRepro(unittest.TestCase):
         ev = build_corpus()[0][0]
         self.assertTrue(self.engine.evaluate_event(ev))
 
-    def test_known_gap_shadow_read_not_detected(self):
-        # Pins documented FN=50 so closing the gap is a deliberate, visible change.
+    def test_positive_shadow_read_detected(self):
         ev = build_corpus()[50][0]
-        self.assertEqual(self.engine.evaluate_event(ev), [])
+        matches = self.engine.evaluate_event(ev)
+        self.assertTrue(any("Sensitive System Or Credential File" in m.title for m in matches))
 
 
 if __name__ == "__main__":

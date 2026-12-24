@@ -1,0 +1,28 @@
+title: Security Lab - Agent Read Of Sensitive System Or Credential File
+id: 6f1c2a7e-3b1d-4c6a-9e0f-1a2b3c4d5e13
+status: experimental
+description: >
+  An agent began a file_read on a sensitive OS credential, shadow, sudoers, or
+  SSH private key path.
+author: Security lab
+date: 2026/12/23
+tags:
+  - attack.credential_access
+  - attack.collection
+logsource:
+  product: security_lab
+  service: master_log
+detection:
+  selection:
+    type: telemetry
+    action: file_read
+    phase: pre
+  sensitive_paths:
+    details.path|startswith:
+      - '/etc/shadow'
+      - '/etc/sudoers'
+      - '/Library/Keychains/'
+  condition: selection and sensitive_paths
+falsepositives:
+  - Authorized administrative backup or compliance audit scripts
+level: high
